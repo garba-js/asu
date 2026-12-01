@@ -160,6 +160,11 @@ function switchFormCategory(category) {
     document.getElementById("alumni-qualification").required = isAlu;
     document.getElementById("alumni-grad-year").required = isAlu;
 
+    // Phone is optional for secondary school students only
+    document.getElementById("phone-number").required = !isSec;
+    document.getElementById("phone-label-suffix").textContent = isSec ? "(optional)" : "*";
+    document.getElementById("phone-hint").classList.toggle("hidden", !isSec);
+
     const needsEmail = !isSec;
     document.getElementById("group-email").classList.toggle("hidden", !needsEmail);
     document.getElementById("email-address").required = needsEmail;
@@ -203,8 +208,17 @@ async function submitCensusForm(event) {
     };
 
     const missingLineage = lineageEl && !payload.anagutaLineage;
-    if (!payload.fullName || !payload.phone || !payload.gender || missingLineage || !payload.schoolName) {
+    const phoneRequired = cat !== "secondary";
+    if (!payload.fullName || (phoneRequired && !payload.phone) || !payload.gender || missingLineage || !payload.schoolName) {
         errorEl.textContent = "Please fill in all required fields.";
+        errorEl.classList.remove("hidden");
+        return;
+    }
+
+    if (payload.phone && payload.phone.replace(/\D/g, "").length < 10) {
+        errorEl.textContent = phoneRequired
+            ? "Please enter a valid phone number."
+            : "Please enter a valid phone number, or leave it blank.";
         errorEl.classList.remove("hidden");
         return;
     }
