@@ -2,7 +2,7 @@
 // CONFIGURATION — UPDATE THESE VALUES FOR YOUR LIVE DEPLOYMENT
 // =====================================================================
 const ASU_CONFIG = {
-    appsScriptWebAppUrl: "https://script.google.com/macros/s/AKfycbzl6cOBi-LwdKHMgAsAObpU-RsrKgCO9Gs3GP9UVkcNXbVFHxWXSOFST7hc4k71U2Ha/exec", // Paste your Google Apps Script /exec URL here
+    appsScriptWebAppUrl: "https://script.google.com/macros/s/AKfycbyQjHY0bvIFt5U77T9Xd55aa5xVS1_HJcnfcra8XGNVj4GuipitSw4IpD3zp-AWeaxN/exec", // Paste your Google Apps Script /exec URL here
     targetGoal: 2500,
     initialRegistered: 0,
     coordinatorWhatsApp: "https://wa.me/2348000000000",
