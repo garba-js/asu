@@ -3,8 +3,9 @@
 // =====================================================================
 const ASU_CONFIG = {
     appsScriptWebAppUrl: "https://script.google.com/macros/s/AKfycbyQjHY0bvIFt5U77T9Xd55aa5xVS1_HJcnfcra8XGNVj4GuipitSw4IpD3zp-AWeaxN/exec", // Paste your Google Apps Script /exec URL here
-    targetGoal: 2500,
+    targetGoal: 5000,
     initialRegistered: 0,
+    manualAdjustment: -3, // add or subtract from the sheet total, e.g. -4 to hide 4 test entries
     coordinatorWhatsApp: "https://wa.me/2348000000000",
     portalUrl: window.location.href
 };
@@ -41,7 +42,7 @@ const state = {
     byCategory: {
         secondary: 0,
         tertiary: 0,
-        alumni: 0
+        alumni: 0,
     }
 };
 
@@ -81,10 +82,10 @@ async function syncProgressFromSheet(silent = false) {
 
     try {
         if (label) label.textContent = "Syncing...";
-        const res = await fetch(ASU_CONFIG.appsScriptWebAppUrl, { method: "GET" });
+        const res = await fetch(`${ASU_CONFIG.appsScriptWebAppUrl}?t=${Date.now()}`, { method: "GET", cache: "no-store" });
         const data = await res.json();
         if (typeof data.registered === "number") {
-            state.baseRegistered = data.registered;
+            state.baseRegistered = data.registered + (Number(ASU_CONFIG.manualAdjustment) || 0);
             state.sessionAdded = 0;
             if (data.byCategory) {
                 state.byCategory = {
@@ -209,7 +210,13 @@ async function submitCensusForm(event) {
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify(payload)
         });
-        const result = await res.json();
+        const raw = await res.text();
+        let result;
+        try { result = JSON.parse(raw); }
+        catch (parseErr) {
+            console.error("Server did not return JSON:", raw.slice(0, 300));
+            throw new Error("Server returned an unexpected reply (redeploy the Apps Script as a New version, access: Anyone)");
+        }
 
         if (result.duplicate) {
             const where = result.foundIn ? ` (found in ${result.foundIn} list)` : "";
@@ -238,7 +245,7 @@ async function submitCensusForm(event) {
         setTimeout(() => syncProgressFromSheet(true), 1500);
     } catch (err) {
         console.error("Submit error:", err);
-        errorEl.textContent = "Could not send submission. Please check your connection and try again.";
+        errorEl.textContent = `Could not send submission: ${err.message || "unknown error"}`;
         errorEl.classList.remove("hidden");
     } finally {
         submitBtn.disabled = false;
