@@ -5,11 +5,11 @@ const ASU_CONFIG = {
     appsScriptWebAppUrl: "https://script.google.com/macros/s/AKfycbyQjHY0bvIFt5U77T9Xd55aa5xVS1_HJcnfcra8XGNVj4GuipitSw4IpD3zp-AWeaxN/exec", // Paste your Google Apps Script /exec URL here
     targetGoal: 5000,
     initialRegistered: 0,
-    manualAdjustment: -3, // add or subtract from the sheet total, e.g. -4 to hide 4 test entries
+    manualAdjustment: 0,
     categoryAdjustment: {
-        secondary: -1, // change to -1, 0, etc. per tab
-        tertiary: -1,
-        alumni: -1
+        secondary: 0,
+        tertiary: 0,
+        alumni: 0
     },
     coordinatorWhatsApp: "https://wa.me/2348000000000",
     portalUrl: window.location.href
@@ -160,6 +160,10 @@ function switchFormCategory(category) {
     document.getElementById("alumni-qualification").required = isAlu;
     document.getElementById("alumni-grad-year").required = isAlu;
 
+    const needsEmail = !isSec;
+    document.getElementById("group-email").classList.toggle("hidden", !needsEmail);
+    document.getElementById("email-address").required = needsEmail;
+
     document.getElementById("form-error-msg").classList.add("hidden");
 }
 
@@ -190,6 +194,7 @@ async function submitCensusForm(event) {
         gender: document.getElementById("gender-select").value,
         anagutaLineage: lineageEl ? lineageEl.value : "",
         schoolName: document.getElementById("school-name").value.trim(),
+        email: cat !== "secondary" ? document.getElementById("email-address").value.trim().toLowerCase() : "",
         classOrStage: cat === "secondary" ? document.getElementById("secondary-class").value : "",
         level: cat === "tertiary" ? document.getElementById("tertiary-level").value : "",
         courseOfStudy: cat === "tertiary" ? document.getElementById("tertiary-course").value.trim() : "",
@@ -200,6 +205,12 @@ async function submitCensusForm(event) {
     const missingLineage = lineageEl && !payload.anagutaLineage;
     if (!payload.fullName || !payload.phone || !payload.gender || missingLineage || !payload.schoolName) {
         errorEl.textContent = "Please fill in all required fields.";
+        errorEl.classList.remove("hidden");
+        return;
+    }
+
+    if (cat !== "secondary" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) {
+        errorEl.textContent = "Please enter a valid email address.";
         errorEl.classList.remove("hidden");
         return;
     }
@@ -239,9 +250,16 @@ async function submitCensusForm(event) {
         state.byCategory[cat] = (state.byCategory[cat] || 0) + 1;
         renderProgress();
 
-        document.getElementById("success-heading").textContent = `${payload.fullName} Submitted`;
+        document.getElementById("success-heading").textContent = `${payload.fullName} Registered`;
         document.getElementById("success-detail").textContent =
             `${payload.schoolName} registration saved.`;
+        const idBox = document.getElementById("success-id-box");
+        if (result.studentId) {
+            document.getElementById("success-id").textContent = result.studentId;
+            idBox.classList.remove("hidden");
+        } else {
+            idBox.classList.add("hidden");
+        }
 
         document.getElementById("census-entry-form").reset();
         switchFormCategory(cat);
@@ -290,6 +308,90 @@ async function copyPortalLink() {
 }
 
 // =====================================================================
+// MOBILE MENU
+// =====================================================================
+function setMobileMenu(open) {
+    const drawer = document.getElementById("mobile-drawer");
+    const toggle = document.getElementById("mobile-toggle");
+    if (!drawer || !toggle) return;
+    drawer.classList.toggle("hidden", !open);
+    document.getElementById("icon-open").classList.toggle("hidden", open);
+    document.getElementById("icon-close").classList.toggle("hidden", !open);
+    toggle.setAttribute("aria-expanded", String(open));
+}
+function closeMobileMenu() { setMobileMenu(false); }
+function toggleMobileMenu() {
+    const drawer = document.getElementById("mobile-drawer");
+    setMobileMenu(drawer.classList.contains("hidden"));
+}
+
+// =====================================================================
+// FAQ ACCORDION
+// =====================================================================
+function toggleFaq(btn) {
+    const item = btn.closest(".faq-item");
+    const willOpen = !item.classList.contains("open");
+
+    // one open at a time
+    document.querySelectorAll(".faq-item.open").forEach((other) => {
+        if (other !== item) setFaqState(other, false);
+    });
+    setFaqState(item, willOpen);
+}
+function setFaqState(item, open) {
+    item.classList.toggle("open", open);
+    item.querySelector(".faq-answer").classList.toggle("hidden", !open);
+    item.querySelector("button").setAttribute("aria-expanded", String(open));
+}
+
+// =====================================================================
+// "WHICH FORM FITS ME?" WIZARD
+// =====================================================================
+const WIZARD_RESULTS = {
+    secondary: {
+        title: "Secondary School Census Form",
+        desc: "For students in JSS 1 to SS 3, SS3 graduates awaiting admission, or anyone registering a younger sibling."
+    },
+    tertiary: {
+        title: "Tertiary Student Census Form",
+        desc: "For students currently in a university, polytechnic, college of education, nursing school, or postgraduate programme."
+    },
+    alumni: {
+        title: "Alumni & Graduates Census Form",
+        desc: "For graduates, NYSC members, and working professionals who have completed a degree, diploma, or certificate."
+    }
+};
+
+function openWizardModal() {
+    resetWizard();
+    const m = document.getElementById("wizard-modal");
+    m.classList.remove("hidden");
+    m.classList.add("flex");
+    document.body.style.overflow = "hidden";
+}
+function closeWizardModal() {
+    const m = document.getElementById("wizard-modal");
+    m.classList.add("hidden");
+    m.classList.remove("flex");
+    document.body.style.overflow = "";
+}
+function resetWizard() {
+    document.getElementById("wizard-step-1").classList.remove("hidden");
+    document.getElementById("wizard-step-2").classList.add("hidden");
+}
+function selectWizardMatch(category) {
+    const r = WIZARD_RESULTS[category];
+    document.getElementById("wiz-result-title").textContent = r.title;
+    document.getElementById("wiz-result-desc").textContent = r.desc;
+    document.getElementById("wiz-open-form-btn").onclick = () => {
+        closeWizardModal();
+        openFormModal(category);
+    };
+    document.getElementById("wizard-step-1").classList.add("hidden");
+    document.getElementById("wizard-step-2").classList.remove("hidden");
+}
+
+// =====================================================================
 // TOAST + STARTUP
 // =====================================================================
 let toastTimer;
@@ -308,6 +410,28 @@ function showToast(message) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+    // Coordinator WhatsApp link comes from ASU_CONFIG
+    const waLink = document.getElementById("coordinator-wa-link");
+    if (waLink && ASU_CONFIG.coordinatorWhatsApp) waLink.href = ASU_CONFIG.coordinatorWhatsApp;
+
+    // Mobile menu
+    const toggle = document.getElementById("mobile-toggle");
+    if (toggle) toggle.addEventListener("click", toggleMobileMenu);
+    document.querySelectorAll(".mobile-link").forEach((a) => a.addEventListener("click", closeMobileMenu));
+    window.addEventListener("resize", () => { if (window.innerWidth >= 1024) closeMobileMenu(); });
+
+    // Close modals on Escape or backdrop click
+    document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        closeFormModal();
+        closeWizardModal();
+        closeMobileMenu();
+    });
+    [["census-form-modal", closeFormModal], ["wizard-modal", closeWizardModal]].forEach(([id, close]) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("click", (e) => { if (e.target === el) close(); });
+    });
+
     renderProgress();
     syncProgressFromSheet(true);
     setInterval(() => syncProgressFromSheet(true), 60000);

@@ -80,9 +80,6 @@
             </nav>
 
             <div class="flex items-center gap-2">
-                <button type="button" onclick="openScriptModal()" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-display font-semibold text-xs transition-colors cursor-pointer">
-                    <span>Apps Script Code</span>
-                </button>
 
                 <button type="button" onclick="openWizardModal()" class="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-asu-green hover:bg-asu-greenLight text-white font-display font-semibold text-xs sm:text-sm transition-colors shadow-xs cursor-pointer">
                     <span>Which Form Fits Me?</span>
@@ -105,9 +102,6 @@
             <a href="#why-counted" class="mobile-link block px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-asu-mintAccent hover:text-asu-green">Why Get Counted</a>
             <a href="#faqs" class="mobile-link block px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-asu-mintAccent hover:text-asu-green">FAQs</a>
             <a href="#contact" class="mobile-link block px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-asu-mintAccent hover:text-asu-green">Support &amp; Coordinator</a>
-            <button type="button" onclick="closeMobileMenu(); openScriptModal();" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">
-                View Google Apps Script Code
-            </button>
         </div>
     </header>
 
@@ -460,7 +454,8 @@ Your details are kept confidential for official Anaguta Student Union (ASU) reco
         </div>
     </div>
 </section>
-<section class="mt-12 rounded-2xl border border-slate-200 bg-slate-50/80 px-6 py-8 sm:px-10">
+<div class="max-w-4xl mx-auto px-4 sm:px-6 pb-16">
+<section class="rounded-2xl border border-slate-200 bg-slate-50/80 px-6 py-8 sm:px-10">
   <div class="max-w-3xl">
     <p class="text-xs font-bold uppercase tracking-widest text-asu-green">
       Initiated by the 2026/2028 National Executive Council
@@ -488,6 +483,7 @@ Your details are kept confidential for official Anaguta Student Union (ASU) reco
     </div>
   </div>
 </section>
+</div>
 
     <!-- =====================================================================
          7. FOOTER WITH COORDINATOR SUPPORT
@@ -614,6 +610,13 @@ Your details are kept confidential for official Anaguta Student Union (ASU) reco
                     <input id="school-name" name="schoolName" type="text" required placeholder="Type your school name" class="w-full px-4 py-2.5 rounded-xl bg-asu-surface border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-asu-green focus:bg-white" />
                 </div>
 
+                <div id="group-email" class="hidden">
+                    <label for="email-address" class="block text-xs font-display font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                        Email Address *
+                    </label>
+                    <input id="email-address" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" class="w-full px-4 py-2.5 rounded-xl bg-asu-surface border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-asu-green focus:bg-white" />
+                </div>
+
                 <div id="group-secondary">
                     <label for="secondary-class" class="block text-xs font-display font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                         Class / Stage *
@@ -690,6 +693,11 @@ Your details are kept confidential for official Anaguta Student Union (ASU) reco
                 <h4 id="success-heading" class="font-display font-bold text-lg text-slate-900 mb-1.5">
                     Registration Sent
                 </h4>
+                <div id="success-id-box" class="hidden mb-4 rounded-2xl bg-asu-mintAccent border border-emerald-900/15 px-4 py-3">
+                    <p class="text-xs text-slate-600">Your ASU Student ID</p>
+                    <p id="success-id" class="font-display font-extrabold text-xl text-asu-green tracking-wide"></p>
+                    <p class="text-xs text-slate-500 mt-1">Save this ID. It identifies you in the union record.</p>
+                </div>
                 <p id="success-detail" class="text-xs sm:text-sm text-slate-600 mb-5">
                     Your details were sent to the census endpoint.
                 </p>
@@ -765,85 +773,6 @@ Your details are kept confidential for official Anaguta Student Union (ASU) reco
                         Open Recommended Form
                     </button>
                 </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- =====================================================================
-         MODAL 3: GOOGLE APPS SCRIPT HELPER MODAL (HIDDEN BY DEFAULT)
-    ====================================================================== -->
-    <div id="script-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs">
-        <div class="modal-animate bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
-            <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-100">
-                <div>
-                    <span class="text-[11px] font-display font-bold uppercase tracking-wider text-asu-green">Google Sheets Setup</span>
-                    <h3 class="font-display font-bold text-slate-900 text-xl">Apps Script Code (`doPost` &amp; `doGet`)</h3>
-                </div>
-                <button type="button" onclick="closeScriptModal()" aria-label="Close script modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
-            </div>
-
-            <p class="text-xs sm:text-sm text-slate-600 mt-4 mb-3 leading-relaxed">
-                Paste this into <strong>Extensions &rarr; Apps Script</strong> inside your private Google Sheet (with tabs named <code>Secondary</code>, <code>Tertiary</code>, and <code>Alumni</code>), deploy as a Web App, and paste the <code>/exec</code> URL into <code>ASU_CONFIG.appsScriptWebAppUrl</code> inside <code>js/app.js</code>.
-            </p>
-
-            <pre id="apps-script-code" class="bg-slate-950 text-emerald-200 text-xs p-4 rounded-2xl overflow-x-auto leading-relaxed">function doPost(e) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const data = JSON.parse(e.postData.contents);
-  const tabMap = {
-    secondary: "Secondary",
-    tertiary: "Tertiary",
-    alumni: "Alumni"
-  };
-  const sheetName = tabMap[data.category] || "Secondary";
-  const sheet = ss.getSheetByName(sheetName) || ss.insertSheet(sheetName);
-
-  const row = [
-    new Date(),
-    data.fullName || "",
-    data.phone || "",
-    data.gender || "",
-    data.schoolName || "",
-    data.classOrStage || "",
-    data.level || "",
-    data.courseOfStudy || "",
-    data.qualification || "",
-    data.graduationYear || ""
-  ];
-
-  sheet.appendRow(row);
-  return ContentService
-    .createTextOutput(JSON.stringify({ ok: true }))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function doGet() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const tabs = ["Secondary", "Tertiary", "Alumni"];
-  let total = 0;
-
-  tabs.forEach((name) => {
-    const sh = ss.getSheetByName(name);
-    if (sh && sh.getLastRow() > 1) {
-      total += sh.getLastRow() - 1;
-    }
-  });
-
-  return ContentService
-    .createTextOutput(JSON.stringify({ registered: total }))
-    .setMimeType(ContentService.MimeType.JSON);
-}</pre>
-
-            <div class="mt-4 flex items-center justify-end gap-3">
-                <button type="button" onclick="copyAppsScriptCode()" class="px-4 py-2.5 rounded-xl bg-asu-green hover:bg-asu-greenLight text-white font-display font-bold text-xs sm:text-sm cursor-pointer">
-                    Copy Script Code
-                </button>
-                <button type="button" onclick="closeScriptModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-display font-semibold text-xs sm:text-sm hover:bg-slate-50 cursor-pointer">
-                    Close
-                </button>
             </div>
         </div>
     </div>

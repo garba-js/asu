@@ -1,3 +1,12 @@
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem; /* keeps section headings clear of the sticky header */
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+}
+
 .hero-bg {
     background:
         radial-gradient(circle at 85% 20%, rgba(217, 119, 6, 0.18), transparent 42%),
