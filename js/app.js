@@ -103,26 +103,6 @@ async function syncProgressFromSheet(silent = false) {
     }
 }
 
-async function checkIfAlreadyRegistered(payload) {
-    if (!ASU_CONFIG.appsScriptWebAppUrl) return false;
-
-    try {
-        const url = new URL(ASU_CONFIG.appsScriptWebAppUrl);
-        url.searchParams.set("action", "check");
-        url.searchParams.set("category", payload.category);
-        url.searchParams.set("name", payload.fullName);
-        url.searchParams.set("phone", payload.phone);
-        url.searchParams.set("school", payload.schoolName);
-
-        const res = await fetch(url.toString(), { method: "GET" });
-        if (!res.ok) return false;
-        const result = await res.json();
-        return Boolean(result && result.exists);
-    } catch (err) {
-        return false;
-    }
-}
-
 // =====================================================================
 // POP-UP FORM MODAL CONTROLS (HIDDEN UNTIL CLICKED)
 // =====================================================================
@@ -194,24 +174,23 @@ async function submitCensusForm(event) {
     errorEl.classList.add("hidden");
 
     const lineageEl = document.getElementById("lineage-select");
-    const anagutaLineage = lineageEl ? lineageEl.value : "";
+    const cat = state.activeCategory;
 
     const payload = {
-        category: state.activeCategory,
+        category: cat,
         fullName: document.getElementById("full-name").value.trim(),
         phone: document.getElementById("phone-number").value.trim(),
         gender: document.getElementById("gender-select").value,
-        anagutaLineage: anagutaLineage,
+        anagutaLineage: lineageEl ? lineageEl.value : "",
         schoolName: document.getElementById("school-name").value.trim(),
-        classOrStage: state.activeCategory === "secondary" ? document.getElementById("secondary-class").value : "",
-        level: state.activeCategory === "tertiary" ? document.getElementById("tertiary-level").value : "",
-        courseOfStudy: state.activeCategory === "tertiary" ? document.getElementById("tertiary-course").value.trim() : "",
-        qualification: state.activeCategory === "alumni" ? document.getElementById("alumni-qualification").value.trim() : "",
-        graduationYear: state.activeCategory === "alumni" ? document.getElementById("alumni-grad-year").value.trim() : ""
+        classOrStage: cat === "secondary" ? document.getElementById("secondary-class").value : "",
+        level: cat === "tertiary" ? document.getElementById("tertiary-level").value : "",
+        courseOfStudy: cat === "tertiary" ? document.getElementById("tertiary-course").value.trim() : "",
+        qualification: cat === "alumni" ? document.getElementById("alumni-qualification").value.trim() : "",
+        graduationYear: cat === "alumni" ? document.getElementById("alumni-grad-year").value.trim() : ""
     };
 
     const missingLineage = lineageEl && !payload.anagutaLineage;
-
     if (!payload.fullName || !payload.phone || !payload.gender || missingLineage || !payload.schoolName) {
         errorEl.textContent = "Please fill in all required fields.";
         errorEl.classList.remove("hidden");
@@ -222,38 +201,43 @@ async function submitCensusForm(event) {
     submitBtn.textContent = "Checking & Sending...";
 
     try {
-        const alreadyRegistered = await checkIfAlreadyRegistered(payload);
-        if (alreadyRegistered) {
-            const msg = `"${payload.fullName}" is already registered.`;
+        if (!ASU_CONFIG.appsScriptWebAppUrl) throw new Error("No Apps Script URL configured");
+
+        // No "no-cors": we need to READ the server's answer
+        const res = await fetch(ASU_CONFIG.appsScriptWebAppUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+
+        if (result.duplicate) {
+            const where = result.foundIn ? ` (found in ${result.foundIn} list)` : "";
+            const msg = `${payload.fullName} is already registered${where}.`;
             errorEl.textContent = msg;
             errorEl.classList.remove("hidden");
             showToast(msg);
-            return;
+            return; // nothing added, form stays filled
         }
+        if (!result.ok) throw new Error(result.error || "Server rejected the entry");
 
-        if (ASU_CONFIG.appsScriptWebAppUrl) {
-            await fetch(ASU_CONFIG.appsScriptWebAppUrl, {
-                method: "POST",
-                mode: "no-cors",
-                headers: { "Content-Type": "text/plain;charset=utf-8" },
-                body: JSON.stringify(payload)
-            });
-        }
+        // Optimistic bump (only for a genuinely new student), then true sync
+        state.sessionAdded += 1;
+        state.byCategory[cat] = (state.byCategory[cat] || 0) + 1;
+        renderProgress();
 
-        const meta = FORM_META[state.activeCategory];
         document.getElementById("success-heading").textContent = `${payload.fullName} Submitted`;
         document.getElementById("success-detail").textContent =
-            `Checking live sheet count for ${payload.schoolName}...`;
+            `${payload.schoolName} registration saved.`;
 
         document.getElementById("census-entry-form").reset();
-        switchFormCategory(state.activeCategory);
+        switchFormCategory(cat);
         showSuccessView(true);
-        showToast("Submitted—updating live count...");
+        showToast("Submitted. Updating live count...");
 
-        setTimeout(() => {
-            syncProgressFromSheet(true);
-        }, 1500);
+        setTimeout(() => syncProgressFromSheet(true), 1500);
     } catch (err) {
+        console.error("Submit error:", err);
         errorEl.textContent = "Could not send submission. Please check your connection and try again.";
         errorEl.classList.remove("hidden");
     } finally {
@@ -261,3 +245,27 @@ async function submitCensusForm(event) {
         submitBtn.innerHTML = "<span>Submit Registration</span>";
     }
 }
+
+// =====================================================================
+// TOAST + STARTUP
+// =====================================================================
+let toastTimer;
+function showToast(message) {
+    const toast = document.getElementById("toast");
+    const msg = document.getElementById("toast-message");
+    if (!toast || !msg) return;
+    msg.textContent = message;
+    toast.classList.remove("hidden");
+    toast.classList.add("flex");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+        toast.classList.remove("flex");
+    }, 3500);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    renderProgress();
+    syncProgressFromSheet(true);
+    setInterval(() => syncProgressFromSheet(true), 60000);
+});
