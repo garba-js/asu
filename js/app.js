@@ -6,6 +6,11 @@ const ASU_CONFIG = {
     targetGoal: 5000,
     initialRegistered: 0,
     manualAdjustment: -3, // add or subtract from the sheet total, e.g. -4 to hide 4 test entries
+    categoryAdjustment: {
+        secondary: -1, // change to -1, 0, etc. per tab
+        tertiary: -1,
+        alumni: -1
+    },
     coordinatorWhatsApp: "https://wa.me/2348000000000",
     portalUrl: window.location.href
 };
@@ -88,10 +93,11 @@ async function syncProgressFromSheet(silent = false) {
             state.baseRegistered = data.registered + (Number(ASU_CONFIG.manualAdjustment) || 0);
             state.sessionAdded = 0;
             if (data.byCategory) {
+                const adj = ASU_CONFIG.categoryAdjustment || {};
                 state.byCategory = {
-                    secondary: Number(data.byCategory.secondary || 0),
-                    tertiary: Number(data.byCategory.tertiary || 0),
-                    alumni: Number(data.byCategory.alumni || 0)
+                    secondary: Math.max(0, Number(data.byCategory.secondary || 0) + Number(adj.secondary || 0)),
+                    tertiary: Math.max(0, Number(data.byCategory.tertiary || 0) + Number(adj.tertiary || 0)),
+                    alumni: Math.max(0, Number(data.byCategory.alumni || 0) + Number(adj.alumni || 0))
                 };
             }
             renderProgress();
@@ -250,6 +256,36 @@ async function submitCensusForm(event) {
     } finally {
         submitBtn.disabled = false;
         submitBtn.innerHTML = "<span>Submit Registration</span>";
+    }
+}
+
+// =====================================================================
+// SHARE & COPY LINK ACTIONS
+// =====================================================================
+function shareOnWhatsApp() {
+    const portalUrl = window.location.href;
+    const message =
+        "Every name on this record is a story that matters.\n\n" +
+        "Register on the Anaguta Student Union (ASU) Project Count Us portal in under 2 minutes so you are counted and connected:\n" +
+        portalUrl;
+
+    const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
+    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+}
+
+async function copyPortalLink() {
+    const portalUrl = window.location.href;
+    try {
+        await navigator.clipboard.writeText(portalUrl);
+        showToast("Portal link copied!");
+    } catch (err) {
+        const tempInput = document.createElement("input");
+        tempInput.value = portalUrl;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand("copy");
+        document.body.removeChild(tempInput);
+        showToast("Portal link copied!");
     }
 }
 
